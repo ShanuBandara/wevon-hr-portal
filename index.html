@@ -192,6 +192,11 @@
   }
   .emp-tag h4{margin:0 0 3px; font-family:'Oswald', sans-serif; font-size:16px; color:var(--indigo-deep);}
   .emp-tag .id{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--rust); letter-spacing:0.03em;}
+  .emp-tag .designation{
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px;
+    color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.04em;
+    margin-top:2px;
+  }
   .emp-tag dl{margin:10px 0 0; font-size:12.5px; color:var(--ink-soft); display:grid; grid-template-columns:auto 1fr; gap:3px 8px;}
   .emp-tag dt{font-weight:600; color:var(--ink);}
   .emp-tag dd{margin:0;}
@@ -293,6 +298,7 @@
     <nav class="rail-nav">
       <button class="rail-btn active" data-view="employees" onclick="showView('employees')">Employees</button>
       <button class="rail-btn" data-view="attendance" onclick="showView('attendance')">Attendance</button>
+      <button class="rail-btn" data-view="reports" onclick="showView('reports')">Reports</button>
     </nav>
     <div class="rail-spacer"></div>
     <nav class="rail-nav">
@@ -329,6 +335,21 @@
                 <option>Male</option>
                 <option>Other</option>
               </select>
+            </div>
+            <div class="field">
+              <label for="designation">Designation</label>
+              <input id="designation" required list="designationOptions" placeholder="e.g. Machine Operator">
+              <datalist id="designationOptions">
+                <option value="Machine Operator">
+                <option value="Tailor">
+                <option value="Quality Checker">
+                <option value="Line Supervisor">
+                <option value="Cutting Master">
+                <option value="Packer">
+                <option value="Store Keeper">
+                <option value="HR Executive">
+                <option value="Accountant">
+              </datalist>
             </div>
             <div class="field">
               <label for="employmentType">Employment type</label>
@@ -382,6 +403,43 @@
         <div id="attendanceTableWrap"><div class="empty-state">Loading roster…</div></div>
       </div>
     </section>
+
+    <!-- REPORTS VIEW -->
+    <section class="view" id="view-reports">
+      <div class="view-header">
+        <p class="eyebrow">Records</p>
+        <h2 class="view-title">Reports</h2>
+        <p class="view-sub">Look up a single day, or total hours worked over a period.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Attendance on a date</h3>
+        <div class="att-toolbar">
+          <div class="field">
+            <label for="reportDate">Date</label>
+            <input id="reportDate" type="date">
+          </div>
+          <button class="btn btn-primary btn-small" onclick="loadDateReport()">View</button>
+        </div>
+        <div id="dateReportWrap"><div class="empty-state">Pick a date and click View.</div></div>
+      </div>
+
+      <div class="panel">
+        <h3>Total hours for a period</h3>
+        <div class="att-toolbar">
+          <div class="field">
+            <label for="periodStart">From</label>
+            <input id="periodStart" type="date">
+          </div>
+          <div class="field">
+            <label for="periodEnd">To</label>
+            <input id="periodEnd" type="date">
+          </div>
+          <button class="btn btn-primary btn-small" onclick="loadPeriodReport()">Calculate</button>
+        </div>
+        <div id="periodReportWrap"><div class="empty-state">Choose a date range and click Calculate.</div></div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -406,6 +464,11 @@ function init(){
   SCRIPT_URL = cfg.scriptUrl;
   document.getElementById('appShell').style.display = 'flex';
   document.getElementById('attDate').valueAsDate = new Date();
+  document.getElementById('reportDate').valueAsDate = new Date();
+  const today = new Date();
+  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+  document.getElementById('periodStart').valueAsDate = monthStart;
+  document.getElementById('periodEnd').valueAsDate = today;
   loadEmployees();
 }
 
@@ -483,6 +546,7 @@ function renderEmployees(){
       <button class="remove" title="Remove from roster" onclick="removeEmployee('${emp.EmployeeID}')">✕</button>
       <div class="id">${emp.EmployeeID}</div>
       <h4>${escapeHtml(emp.FullName)}</h4>
+      <div class="designation">${escapeHtml(emp.Designation || '—')}</div>
       <dl>
         <dt>Age</dt><dd>${escapeHtml(String(emp.Age))}</dd>
         <dt>Gender</dt><dd>${escapeHtml(emp.Gender)}</dd>
@@ -500,6 +564,7 @@ async function handleAddEmployee(evt){
     fullName: val('fullName'),
     age: val('age'),
     gender: val('gender'),
+    designation: val('designation'),
     employmentType: val('employmentType'),
     contactNo: val('contactNo'),
     address: val('address'),
@@ -641,6 +706,139 @@ async function saveAttendanceRow(employeeId, rid){
   } catch(err){
     toast('Could not save: ' + err.message, true);
   }
+}
+
+// ---------------- Reports ----------------
+async function ensureEmployeesLoaded(){
+  if (employeesCache.length) return;
+  try {
+    const r = await apiGet('getEmployees');
+    if (r.success) employeesCache = r.data || [];
+  } catch(e){}
+}
+
+function statusLabel(status){
+  if (status === 'Off') return '<span class="pill part">Off</span>';
+  if (status === 'Leave') return '<span class="pill part">Leave</span>';
+  return '<span class="pill">Present</span>';
+}
+
+async function loadDateReport(){
+  const wrap = document.getElementById('dateReportWrap');
+  const date = document.getElementById('reportDate').value;
+  if (!date) return;
+  await ensureEmployeesLoaded();
+  wrap.innerHTML = '<div class="empty-state">Loading…</div>';
+
+  let records = [];
+  try {
+    const result = await apiGet('getAttendance', { date });
+    if (!result.success) throw new Error(result.error);
+    records = result.data || [];
+  } catch(err){
+    wrap.innerHTML = '<div class="empty-state">Could not load attendance.</div>';
+    toast('Load failed: ' + err.message, true);
+    return;
+  }
+
+  if (!records.length){
+    wrap.innerHTML = '<div class="empty-state">No attendance recorded for ' + date + ' yet.</div>';
+    return;
+  }
+
+  const nameById = {};
+  employeesCache.forEach(e => { nameById[e.EmployeeID] = e.FullName; });
+
+  const rows = records
+    .slice()
+    .sort((a,b) => (nameById[a.EmployeeID]||'').localeCompare(nameById[b.EmployeeID]||''))
+    .map(r => `
+      <tr>
+        <td class="emp-name-cell">${escapeHtml(nameById[r.EmployeeID] || r.EmployeeID)}</td>
+        <td>${statusLabel(r.Status)}</td>
+        <td>${escapeHtml(r.StartTime || '—')}</td>
+        <td>${escapeHtml(r.BreakStart || '—')}</td>
+        <td>${escapeHtml(r.BreakEnd || '—')}</td>
+        <td>${escapeHtml(r.EndTime || '—')}</td>
+        <td class="hours-cell">${r.WorkedHours !== '' && r.WorkedHours !== undefined ? r.WorkedHours : '—'}</td>
+      </tr>
+    `).join('');
+
+  wrap.innerHTML = `
+    <table class="att-table">
+      <thead>
+        <tr>
+          <th>Employee</th><th>Status</th><th>Start</th><th>Break start</th>
+          <th>Break end</th><th>End</th><th style="text-align:right;">Hours</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+async function loadPeriodReport(){
+  const wrap = document.getElementById('periodReportWrap');
+  const startDate = document.getElementById('periodStart').value;
+  const endDate = document.getElementById('periodEnd').value;
+  if (!startDate || !endDate) return;
+  if (startDate > endDate){
+    wrap.innerHTML = '<div class="empty-state">"From" date must be before "To" date.</div>';
+    return;
+  }
+  await ensureEmployeesLoaded();
+  wrap.innerHTML = '<div class="empty-state">Calculating…</div>';
+
+  let records = [];
+  try {
+    const result = await apiGet('getAttendance', { startDate, endDate });
+    if (!result.success) throw new Error(result.error);
+    records = result.data || [];
+  } catch(err){
+    wrap.innerHTML = '<div class="empty-state">Could not load attendance.</div>';
+    toast('Load failed: ' + err.message, true);
+    return;
+  }
+
+  const totals = {};
+  employeesCache.forEach(e => {
+    totals[e.EmployeeID] = { name: e.FullName, hours: 0, daysPresent: 0, daysOff: 0 };
+  });
+  records.forEach(r => {
+    if (!totals[r.EmployeeID]) totals[r.EmployeeID] = { name: r.EmployeeID, hours: 0, daysPresent: 0, daysOff: 0 };
+    const t = totals[r.EmployeeID];
+    if (r.Status === 'Off' || r.Status === 'Leave') {
+      t.daysOff += 1;
+    } else {
+      t.daysPresent += 1;
+      t.hours += Number(r.WorkedHours) || 0;
+    }
+  });
+
+  const rows = Object.values(totals)
+    .sort((a,b) => a.name.localeCompare(b.name))
+    .map(t => `
+      <tr>
+        <td class="emp-name-cell">${escapeHtml(t.name)}</td>
+        <td>${t.daysPresent}</td>
+        <td>${t.daysOff}</td>
+        <td class="hours-cell">${Math.round(t.hours * 100) / 100}</td>
+      </tr>
+    `).join('');
+
+  if (!rows){
+    wrap.innerHTML = '<div class="empty-state">No employees to report on.</div>';
+    return;
+  }
+
+  wrap.innerHTML = `
+    <table class="att-table">
+      <thead>
+        <tr><th>Employee</th><th>Days present</th><th>Days off/leave</th><th style="text-align:right;">Total hours</th></tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
 }
 
 init();

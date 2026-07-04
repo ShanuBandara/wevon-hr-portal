@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wevon Apparel — HR Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#F2ECDF;
+    --panel:#FBF8F1;
+    --ink:#24211C;
+    --ink-soft:#6B6558;
+    --indigo:#303B54;
+    --indigo-deep:#20283A;
+    --rust:#A8462E;
+    --olive:#6F7A4C;
+    --line:#DCD2B8;
+    --line-strong:#C6B98F;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--canvas);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(36,33,28,0.05) 1px, transparent 0);
+    background-size:14px 14px;
+    pointer-events:none;
+    z-index:0;
+  }
+  .app{position:relative; z-index:1; display:flex; min-height:100vh;}
+
+  /* ---------- Side rail ---------- */
+  .rail{
+    width:220px;
+    flex-shrink:0;
+    background:var(--indigo);
+    color:#EFE9DA;
+    display:flex;
+    flex-direction:column;
+    padding:28px 0 20px;
+  }
+  .rail-tag{
+    margin:0 20px 30px;
+    padding:14px 14px 16px;
+    border:1px dashed rgba(239,233,218,0.35);
+    border-radius:8px;
+    position:relative;
+  }
+  .rail-tag::before{
+    content:"";
+    position:absolute; top:-7px; left:14px;
+    width:12px; height:12px;
+    background:var(--canvas);
+    border:1px solid var(--indigo-deep);
+    border-radius:50%;
+  }
+  .rail-tag h1{
+    font-family:'Oswald', sans-serif;
+    font-size:20px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    margin:6px 0 2px;
+    line-height:1.15;
+  }
+  .rail-tag span{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:#B9C4D6;
+  }
+  nav.rail-nav{display:flex; flex-direction:column; gap:2px; padding:0 12px;}
+  .rail-btn{
+    display:flex; align-items:center; gap:10px;
+    background:none; border:none; cursor:pointer;
+    color:#D8D2C0;
+    font-family:'Oswald', sans-serif;
+    font-size:14px; letter-spacing:0.04em; text-transform:uppercase;
+    padding:12px 12px;
+    border-radius:7px;
+    text-align:left;
+  }
+  .rail-btn:hover{background:rgba(255,255,255,0.06);}
+  .rail-btn.active{background:var(--canvas); color:var(--indigo-deep); font-weight:600;}
+  .rail-spacer{flex:1;}
+  .rail-btn.settings{color:#9AA6BC; font-size:12px;}
+
+  /* ---------- Main ---------- */
+  main{flex:1; padding:36px 44px; max-width:1100px;}
+  .view{display:none;}
+  .view.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+  .view-header{margin-bottom:26px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; letter-spacing:0.16em; text-transform:uppercase;
+    color:var(--rust); margin:0 0 6px;
+  }
+  h2.view-title{
+    font-family:'Oswald', sans-serif;
+    font-size:30px; margin:0; letter-spacing:0.01em;
+    color:var(--indigo-deep);
+  }
+  .view-sub{color:var(--ink-soft); margin:6px 0 0; font-size:14px;}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px;
+    margin-bottom:24px;
+  }
+  .panel h3{
+    font-family:'Oswald', sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    font-size:15px;
+    margin:0 0 18px;
+    color:var(--indigo);
+    display:flex; align-items:center; gap:10px;
+  }
+  .panel h3::after{
+    content:""; flex:1; height:0;
+    border-top:1px dashed var(--line-strong);
+  }
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:16px 20px;}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field.span-2{grid-column:1 / -1;}
+  label{font-size:12px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.04em;}
+  input, select, textarea{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:14px;
+    padding:10px 12px;
+    border:1px solid var(--line-strong);
+    border-radius:6px;
+    background:#fff;
+    color:var(--ink);
+  }
+  input:focus, select:focus, textarea:focus{
+    outline:2px solid var(--indigo);
+    outline-offset:1px;
+    border-color:var(--indigo);
+  }
+  input[type="time"], .mono-input{font-family:'IBM Plex Mono', monospace;}
+
+  .btn{
+    font-family:'Oswald', sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    font-size:13px;
+    padding:11px 20px;
+    border-radius:7px;
+    border:1px solid transparent;
+    cursor:pointer;
+  }
+  .btn-primary{background:var(--rust); color:#fff;}
+  .btn-primary:hover{background:#8f3a25;}
+  .btn-ghost{background:transparent; color:var(--indigo); border-color:var(--line-strong);}
+  .btn-ghost:hover{background:rgba(48,59,84,0.06);}
+  .btn-small{padding:7px 12px; font-size:11.5px;}
+  .btn-row{display:flex; gap:10px; margin-top:18px;}
+
+  /* Employee tag cards */
+  .tag-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); gap:14px;}
+  .emp-tag{
+    position:relative;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:8px 8px 8px 20px;
+    padding:16px 16px 14px 22px;
+  }
+  .emp-tag::before{
+    content:"";
+    position:absolute; left:-6px; top:18px;
+    width:11px; height:11px;
+    background:var(--canvas);
+    border:1px solid var(--line-strong);
+    border-radius:50%;
+  }
+  .emp-tag h4{margin:0 0 3px; font-family:'Oswald', sans-serif; font-size:16px; color:var(--indigo-deep);}
+  .emp-tag .id{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--rust); letter-spacing:0.03em;}
+  .emp-tag dl{margin:10px 0 0; font-size:12.5px; color:var(--ink-soft); display:grid; grid-template-columns:auto 1fr; gap:3px 8px;}
+  .emp-tag dt{font-weight:600; color:var(--ink);}
+  .emp-tag dd{margin:0;}
+  .pill{
+    display:inline-block; font-size:10.5px; text-transform:uppercase; letter-spacing:0.05em;
+    padding:3px 8px; border-radius:20px; margin-top:10px;
+    background:rgba(111,122,76,0.15); color:var(--olive); font-weight:600;
+  }
+  .pill.part{background:rgba(168,70,46,0.12); color:var(--rust);}
+  .emp-tag .remove{
+    position:absolute; top:12px; right:10px;
+    background:none; border:none; cursor:pointer; color:var(--ink-soft); font-size:12px;
+  }
+  .emp-tag .remove:hover{color:var(--rust);}
+
+  /* Attendance table */
+  .att-toolbar{display:flex; align-items:flex-end; gap:16px; margin-bottom:18px; flex-wrap:wrap;}
+  table.att-table{width:100%; border-collapse:collapse; font-size:13px;}
+  table.att-table th{
+    text-align:left; font-family:'Oswald', sans-serif; font-size:11.5px;
+    text-transform:uppercase; letter-spacing:0.04em; color:var(--ink-soft);
+    padding:8px 8px; border-bottom:1px dashed var(--line-strong);
+  }
+  table.att-table td{
+    padding:9px 8px;
+    border-bottom:1px dashed var(--line);
+    vertical-align:middle;
+  }
+  table.att-table input, table.att-table select{padding:7px 8px; font-size:12.5px; min-width:0;}
+  table.att-table tr:last-child td{border-bottom:none;}
+  .emp-name-cell{font-weight:600; white-space:nowrap;}
+  .hours-cell{font-family:'IBM Plex Mono', monospace; color:var(--indigo-deep); font-weight:600; text-align:right;}
+  .row-saved{background:rgba(111,122,76,0.06);}
+  .save-cell{white-space:nowrap;}
+
+  .empty-state{
+    text-align:center; padding:40px 20px; color:var(--ink-soft);
+    border:1px dashed var(--line-strong); border-radius:8px; font-size:13.5px;
+  }
+
+  .toast{
+    position:fixed; bottom:24px; right:24px;
+    background:var(--indigo-deep); color:#fff;
+    padding:12px 18px; border-radius:8px; font-size:13.5px;
+    box-shadow:0 6px 18px rgba(0,0,0,0.2);
+    opacity:0; transform:translateY(8px);
+    transition:opacity .2s, transform .2s;
+    z-index:50;
+  }
+  .toast.show{opacity:1; transform:none;}
+  .toast.error{background:var(--rust);}
+
+  /* Settings / first run */
+  .setup-screen{
+    max-width:520px; margin:80px auto; text-align:left;
+  }
+  .setup-screen .panel{padding:32px;}
+  .setup-screen p{color:var(--ink-soft); font-size:14px; line-height:1.6;}
+  .setup-screen code{
+    background:var(--canvas); padding:1px 6px; border-radius:4px; font-family:'IBM Plex Mono', monospace; font-size:12.5px;
+  }
+
+  @media (max-width: 820px){
+    .app{flex-direction:column;}
+    .rail{width:100%; flex-direction:row; align-items:center; padding:14px 16px; gap:14px;}
+    .rail-tag{margin:0; padding:8px 12px; flex-shrink:0;}
+    .rail-tag h1{font-size:15px;}
+    nav.rail-nav{flex-direction:row; padding:0;}
+    .rail-spacer{display:none;}
+    main{padding:22px 18px;}
+    .grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div id="setupScreen" class="setup-screen" style="display:none;">
+  <div class="panel">
+    <p class="eyebrow">First-time setup</p>
+    <h2 class="view-title" style="font-size:22px;">Connect your Google Sheet</h2>
+    <p>Paste the Apps Script Web App URL for your HR data sheet. This is generated once you deploy the included <code>Code.gs</code> script — see <code>README.md</code> for the step-by-step guide.</p>
+    <div class="field">
+      <label for="setupUrl">Apps Script Web App URL</label>
+      <input id="setupUrl" type="text" placeholder="https://script.google.com/macros/s/XXXX/exec">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveConfig()">Connect</button>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="appShell" style="display:none;">
+  <div class="rail">
+    <div class="rail-tag">
+      <span>Style No. HR-01</span>
+      <h1>Wevon Apparel</h1>
+      <span>HR Portal</span>
+    </div>
+    <nav class="rail-nav">
+      <button class="rail-btn active" data-view="employees" onclick="showView('employees')">Employees</button>
+      <button class="rail-btn" data-view="attendance" onclick="showView('attendance')">Attendance</button>
+    </nav>
+    <div class="rail-spacer"></div>
+    <nav class="rail-nav">
+      <button class="rail-btn settings" onclick="openSettings()">⚙ Settings</button>
+    </nav>
+  </div>
+
+  <main>
+    <!-- EMPLOYEES VIEW -->
+    <section class="view active" id="view-employees">
+      <div class="view-header">
+        <p class="eyebrow">Roster</p>
+        <h2 class="view-title">Employees</h2>
+        <p class="view-sub">Register new staff and keep the roster current.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Register employee</h3>
+        <form id="employeeForm" onsubmit="return handleAddEmployee(event)">
+          <div class="grid">
+            <div class="field">
+              <label for="fullName">Full name</label>
+              <input id="fullName" required placeholder="e.g. K. D. Perera">
+            </div>
+            <div class="field">
+              <label for="age">Age</label>
+              <input id="age" type="number" min="16" max="75" required placeholder="e.g. 28">
+            </div>
+            <div class="field">
+              <label for="gender">Gender</label>
+              <select id="gender" required>
+                <option value="">Select</option>
+                <option>Female</option>
+                <option>Male</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="employmentType">Employment type</label>
+              <select id="employmentType" required>
+                <option value="">Select</option>
+                <option>Full-time</option>
+                <option>Part-time</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="contactNo">Contact number</label>
+              <input id="contactNo" required placeholder="e.g. 077 123 4567">
+            </div>
+            <div class="field">
+              <label for="nicNumber">NIC number</label>
+              <input id="nicNumber" required placeholder="e.g. 200012345678">
+            </div>
+            <div class="field span-2">
+              <label for="address">Address</label>
+              <textarea id="address" rows="2" required placeholder="Full residential address"></textarea>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Add to roster</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h3>Current roster <span id="empCount" style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); text-transform:none; letter-spacing:0;"></span></h3>
+        <div id="employeeList"><div class="empty-state">Loading roster…</div></div>
+      </div>
+    </section>
+
+    <!-- ATTENDANCE VIEW -->
+    <section class="view" id="view-attendance">
+      <div class="view-header">
+        <p class="eyebrow">Timesheet</p>
+        <h2 class="view-title">Attendance</h2>
+        <p class="view-sub">Mark start, break and end time for each employee, per day.</p>
+      </div>
+
+      <div class="panel">
+        <div class="att-toolbar">
+          <div class="field">
+            <label for="attDate">Date</label>
+            <input id="attDate" type="date" onchange="loadAttendanceForDate()">
+          </div>
+          <button class="btn btn-ghost btn-small" onclick="loadAttendanceForDate()">Refresh</button>
+        </div>
+        <div id="attendanceTableWrap"><div class="empty-state">Loading roster…</div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CONFIG_KEY = 'wevon_hr_config';
+let SCRIPT_URL = '';
+let employeesCache = [];
+
+function getConfig(){
+  try { return JSON.parse(localStorage.getItem(CONFIG_KEY)) || {}; }
+  catch(e){ return {}; }
+}
+
+function init(){
+  const cfg = getConfig();
+  if (!cfg.scriptUrl) {
+    document.getElementById('setupScreen').style.display = 'block';
+    return;
+  }
+  SCRIPT_URL = cfg.scriptUrl;
+  document.getElementById('appShell').style.display = 'flex';
+  document.getElementById('attDate').valueAsDate = new Date();
+  loadEmployees();
+}
+
+function saveConfig(){
+  const url = document.getElementById('setupUrl').value.trim();
+  if (!url) return;
+  localStorage.setItem(CONFIG_KEY, JSON.stringify({ scriptUrl: url }));
+  location.reload();
+}
+
+function openSettings(){
+  const cfg = getConfig();
+  const url = prompt('Apps Script Web App URL:', cfg.scriptUrl || '');
+  if (url === null) return;
+  localStorage.setItem(CONFIG_KEY, JSON.stringify({ scriptUrl: url.trim() }));
+  location.reload();
+}
+
+function showView(name){
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.rail-btn[data-view]').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelector('.rail-btn[data-view="' + name + '"]').classList.add('active');
+  if (name === 'attendance') loadAttendanceForDate();
+}
+
+function toast(msg, isError){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => { t.className = 'toast'; }, 2600);
+}
+
+// ---------------- API helpers ----------------
+async function apiGet(action, params){
+  const url = new URL(SCRIPT_URL);
+  url.searchParams.set('action', action);
+  Object.entries(params || {}).forEach(([k,v]) => { if (v) url.searchParams.set(k, v); });
+  const res = await fetch(url.toString());
+  return res.json();
+}
+
+async function apiPost(action, payload){
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids CORS preflight on Apps Script
+    body: JSON.stringify({ action, payload })
+  });
+  return res.json();
+}
+
+// ---------------- Employees ----------------
+async function loadEmployees(){
+  const wrap = document.getElementById('employeeList');
+  try {
+    const result = await apiGet('getEmployees');
+    if (!result.success) throw new Error(result.error);
+    employeesCache = result.data || [];
+    renderEmployees();
+  } catch(err){
+    wrap.innerHTML = '<div class="empty-state">Could not load the roster. Check Settings → Apps Script URL.</div>';
+    toast('Load failed: ' + err.message, true);
+  }
+}
+
+function renderEmployees(){
+  const wrap = document.getElementById('employeeList');
+  document.getElementById('empCount').textContent = employeesCache.length ? '(' + employeesCache.length + ')' : '';
+  if (!employeesCache.length){
+    wrap.innerHTML = '<div class="empty-state">No employees yet. Register the first one above.</div>';
+    return;
+  }
+  wrap.innerHTML = '<div class="tag-grid">' + employeesCache.map(emp => `
+    <div class="emp-tag">
+      <button class="remove" title="Remove from roster" onclick="removeEmployee('${emp.EmployeeID}')">✕</button>
+      <div class="id">${emp.EmployeeID}</div>
+      <h4>${escapeHtml(emp.FullName)}</h4>
+      <dl>
+        <dt>Age</dt><dd>${escapeHtml(String(emp.Age))}</dd>
+        <dt>Gender</dt><dd>${escapeHtml(emp.Gender)}</dd>
+        <dt>Contact</dt><dd>${escapeHtml(emp.ContactNo)}</dd>
+        <dt>NIC</dt><dd>${escapeHtml(emp.NICNumber)}</dd>
+      </dl>
+      <span class="pill ${emp.EmploymentType === 'Part-time' ? 'part' : ''}">${escapeHtml(emp.EmploymentType)}</span>
+    </div>
+  `).join('') + '</div>';
+}
+
+async function handleAddEmployee(evt){
+  evt.preventDefault();
+  const payload = {
+    fullName: val('fullName'),
+    age: val('age'),
+    gender: val('gender'),
+    employmentType: val('employmentType'),
+    contactNo: val('contactNo'),
+    address: val('address'),
+    nicNumber: val('nicNumber')
+  };
+  try {
+    const result = await apiPost('addEmployee', payload);
+    if (!result.success) throw new Error(result.error);
+    toast('Employee added to roster.');
+    document.getElementById('employeeForm').reset();
+    await loadEmployees();
+  } catch(err){
+    toast('Could not add employee: ' + err.message, true);
+  }
+  return false;
+}
+
+async function removeEmployee(id){
+  if (!confirm('Remove this employee from the active roster?')) return;
+  try {
+    const result = await apiPost('updateEmployeeStatus', { employeeId: id, status: 'Removed' });
+    if (!result.success) throw new Error(result.error);
+    toast('Employee removed.');
+    await loadEmployees();
+  } catch(err){
+    toast('Could not remove employee: ' + err.message, true);
+  }
+}
+
+function val(id){ return document.getElementById(id).value.trim(); }
+function escapeHtml(str){
+  return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------------- Attendance ----------------
+async function loadAttendanceForDate(){
+  const wrap = document.getElementById('attendanceTableWrap');
+  const date = document.getElementById('attDate').value;
+  if (!date) return;
+
+  if (!employeesCache.length) {
+    try {
+      const r = await apiGet('getEmployees');
+      if (r.success) employeesCache = r.data || [];
+    } catch(e){}
+  }
+  if (!employeesCache.length){
+    wrap.innerHTML = '<div class="empty-state">Register employees first, then come back to mark attendance.</div>';
+    return;
+  }
+
+  wrap.innerHTML = '<div class="empty-state">Loading attendance…</div>';
+  let records = [];
+  try {
+    const result = await apiGet('getAttendance', { date });
+    if (!result.success) throw new Error(result.error);
+    records = result.data || [];
+  } catch(err){
+    wrap.innerHTML = '<div class="empty-state">Could not load attendance. Check Settings → Apps Script URL.</div>';
+    toast('Load failed: ' + err.message, true);
+    return;
+  }
+
+  const byEmp = {};
+  records.forEach(r => { byEmp[r.EmployeeID] = r; });
+
+  wrap.innerHTML = `
+    <table class="att-table">
+      <thead>
+        <tr>
+          <th>Employee</th>
+          <th>Status</th>
+          <th>Start</th>
+          <th>Break start</th>
+          <th>Break end</th>
+          <th>End</th>
+          <th style="text-align:right;">Hours</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${employeesCache.map(emp => attendanceRow(emp, byEmp[emp.EmployeeID])).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function attendanceRow(emp, record){
+  const status = record ? record.Status : 'Present';
+  const isOff = status === 'Off' || status === 'Leave';
+  const rid = 'att_' + emp.EmployeeID;
+  return `
+    <tr id="${rid}" class="${record ? 'row-saved' : ''}">
+      <td class="emp-name-cell">${escapeHtml(emp.FullName)}</td>
+      <td>
+        <select id="${rid}_status" onchange="toggleOff('${rid}')">
+          <option value="Present" ${status==='Present'?'selected':''}>Present</option>
+          <option value="Off" ${status==='Off'?'selected':''}>Off</option>
+          <option value="Leave" ${status==='Leave'?'selected':''}>Leave</option>
+        </select>
+      </td>
+      <td><input type="time" id="${rid}_start" value="${record ? record.StartTime || '' : ''}" ${isOff?'disabled':''}></td>
+      <td><input type="time" id="${rid}_bstart" value="${record ? record.BreakStart || '' : ''}" ${isOff?'disabled':''}></td>
+      <td><input type="time" id="${rid}_bend" value="${record ? record.BreakEnd || '' : ''}" ${isOff?'disabled':''}></td>
+      <td><input type="time" id="${rid}_end" value="${record ? record.EndTime || '' : ''}" ${isOff?'disabled':''}></td>
+      <td class="hours-cell" id="${rid}_hours">${record && record.WorkedHours !== '' ? record.WorkedHours : '—'}</td>
+      <td class="save-cell"><button class="btn btn-ghost btn-small" onclick="saveAttendanceRow('${emp.EmployeeID}','${rid}')">Save</button></td>
+    </tr>
+  `;
+}
+
+function toggleOff(rid){
+  const status = document.getElementById(rid + '_status').value;
+  const isOff = status === 'Off' || status === 'Leave';
+  ['_start','_bstart','_bend','_end'].forEach(suffix => {
+    const el = document.getElementById(rid + suffix);
+    el.disabled = isOff;
+    if (isOff) el.value = '';
+  });
+}
+
+async function saveAttendanceRow(employeeId, rid){
+  const date = document.getElementById('attDate').value;
+  const payload = {
+    employeeId,
+    date,
+    status: document.getElementById(rid + '_status').value,
+    startTime: document.getElementById(rid + '_start').value,
+    breakStart: document.getElementById(rid + '_bstart').value,
+    breakEnd: document.getElementById(rid + '_bend').value,
+    endTime: document.getElementById(rid + '_end').value
+  };
+  try {
+    const result = await apiPost('markAttendance', payload);
+    if (!result.success) throw new Error(result.error);
+    document.getElementById(rid + '_hours').textContent = result.data.workedHours !== '' ? result.data.workedHours : '—';
+    document.getElementById(rid).classList.add('row-saved');
+    toast('Attendance saved for ' + date + '.');
+  } catch(err){
+    toast('Could not save: ' + err.message, true);
+  }
+}
+
+init();
+</script>
+</body>
+</html>

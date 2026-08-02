@@ -291,6 +291,7 @@
 <div class="app" id="appShell" style="display:none;">
   <div class="rail">
     <div class="rail-tag">
+      <span>Style No. HR-01</span>
       <h1>Wevon Apparel</h1>
       <span>HR Portal</span>
     </div>
@@ -597,6 +598,15 @@ function val(id){ return document.getElementById(id).value.trim(); }
 function escapeHtml(str){
   return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+function formatHM(decimalHours){
+  if (decimalHours === '' || decimalHours === undefined || decimalHours === null) return '—';
+  const num = Number(decimalHours);
+  if (isNaN(num)) return '—';
+  const totalMinutes = Math.round(num * 60);
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return h + ':' + String(m).padStart(2, '0');
+}
 
 // ---------------- Attendance ----------------
 async function loadAttendanceForDate(){
@@ -669,7 +679,7 @@ function attendanceRow(emp, record){
       <td><input type="time" id="${rid}_bstart" value="${record ? record.BreakStart || '' : ''}" ${isOff?'disabled':''}></td>
       <td><input type="time" id="${rid}_bend" value="${record ? record.BreakEnd || '' : ''}" ${isOff?'disabled':''}></td>
       <td><input type="time" id="${rid}_end" value="${record ? record.EndTime || '' : ''}" ${isOff?'disabled':''}></td>
-      <td class="hours-cell" id="${rid}_hours">${record && record.WorkedHours !== '' ? record.WorkedHours : '—'}</td>
+      <td class="hours-cell" id="${rid}_hours">${record ? formatHM(record.WorkedHours) : '—'}</td>
       <td class="save-cell"><button class="btn btn-ghost btn-small" onclick="saveAttendanceRow('${emp.EmployeeID}','${rid}')">Save</button></td>
     </tr>
   `;
@@ -699,7 +709,7 @@ async function saveAttendanceRow(employeeId, rid){
   try {
     const result = await apiPost('markAttendance', payload);
     if (!result.success) throw new Error(result.error);
-    document.getElementById(rid + '_hours').textContent = result.data.workedHours !== '' ? result.data.workedHours : '—';
+    document.getElementById(rid + '_hours').textContent = formatHM(result.data.workedHours);
     document.getElementById(rid).classList.add('row-saved');
     toast('Attendance saved for ' + date + '.');
   } catch(err){
@@ -759,7 +769,7 @@ async function loadDateReport(){
         <td>${escapeHtml(r.BreakStart || '—')}</td>
         <td>${escapeHtml(r.BreakEnd || '—')}</td>
         <td>${escapeHtml(r.EndTime || '—')}</td>
-        <td class="hours-cell">${r.WorkedHours !== '' && r.WorkedHours !== undefined ? r.WorkedHours : '—'}</td>
+        <td class="hours-cell">${formatHM(r.WorkedHours)}</td>
       </tr>
     `).join('');
 
@@ -821,7 +831,7 @@ async function loadPeriodReport(){
         <td class="emp-name-cell">${escapeHtml(t.name)}</td>
         <td>${t.daysPresent}</td>
         <td>${t.daysOff}</td>
-        <td class="hours-cell">${Math.round(t.hours * 100) / 100}</td>
+        <td class="hours-cell">${formatHM(t.hours)}</td>
       </tr>
     `).join('');
 
